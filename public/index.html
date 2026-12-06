@@ -11,8 +11,27 @@
 <body>
 <header class="top"><div class="header">
   <a class="brand" href="/" aria-label="Zeta Racer home"><span class="brand-mark" aria-hidden="true">ϟ</span><span class="brand-name">ZETA <span>RACER</span></span></a>
-  <span class="header-tag"><i></i> MENTAL MATH RACING</span>
+  <button id="account-button" class="secondary account-button" type="button">Sign up / Log in</button>
 </div></header>
+<dialog id="account-dialog" aria-labelledby="account-title">
+  <div class="account-heading">
+    <h2 id="account-title">Log in</h2>
+    <button id="account-close" class="secondary" type="button">Close</button>
+  </div>
+  <form id="account-form">
+    <label for="account-user">Username</label>
+    <input id="account-user" name="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" autocomplete="username">
+    <label for="account-password">Password</label>
+    <input id="account-password" name="password" type="password" required minlength="8" maxlength="128" autocomplete="current-password">
+    <button id="account-submit" class="primary" type="submit">Log in</button>
+    <button id="account-switch" class="text-button" type="button">Create an account</button>
+  </form>
+  <div id="account-profile" hidden>
+    <p id="account-balance"></p>
+    <button id="account-logout" class="secondary" type="button">Log out</button>
+  </div>
+  <p id="account-notice" role="status"></p>
+</dialog>
 <main class="wrap">
   <div class="grid">
     <section class="circuit" aria-labelledby="track-title">
@@ -59,6 +78,7 @@
       <div id="results" hidden>
         <div class="eyebrow panel-kicker">RACE COMPLETE</div>
         <h2 id="result-title">Results</h2>
+        <p id="race-reward" hidden>+50 Z-bucks</p>
         <ol id="standings"></ol>
         <button id="rematch" class="primary" type="button">Race again <span aria-hidden="true">↗</span></button>
         <button id="reset" class="text-button" type="button">Return to lobby</button>

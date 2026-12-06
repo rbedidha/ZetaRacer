@@ -4,13 +4,15 @@ ZetaRacer is a private multiplayer mental math racer. A correct typed answer adv
 
 ## Run locally
 
-Use Node.js 22 or newer. There are no dependencies to install.
+Use Node.js 22.13 or newer. There are no dependencies to install.
 
 ```sh
 npm start
 ```
 
 Open http://localhost:3000. Host a lobby, then give up to three friends the invite link or lobby code. The host starts the race, can run a rematch, and can reopen the lobby for new arrivals after a race. Practice Solo runs the same drill by yourself.
+
+Use **Sign up / Log in** before entering a lobby to race for Z-bucks. Accounts start at zero. The sole winner of a multiplayer race with at least two finishers earns 50 Z-bucks. Guests can still play, and solo practice and ties award zero. Accounts and balances are stored in `data/accounts.sqlite` by default.
 
 ## Play with friends over the internet
 
@@ -21,6 +23,8 @@ Open http://localhost:3000. Host a lobby, then give up to three friends the invi
 3. Open the HTTPS URL shown for the web service. Choose **Host a lobby**, then **Copy invite link**. Friends can open that link from any network and join with a driver name. Start the race once everyone is in.
 
 One server instance holds all active lobbies. On Render's free plan, the first visit after idle may take about a minute, and a server restart clears existing lobbies. See the [Blueprint setup guide](https://render.com/docs/infrastructure-as-code) and [free service limits](https://render.com/docs/free).
+
+The free service also loses its local account database on redeploy or restart. To keep accounts and balances on Render, use a paid web service with a persistent disk mounted at `/var/data` and set `ZETA_ACCOUNT_DB=/var/data/accounts.sqlite` in the service environment. If you manage the service with a Blueprint, configure the paid plan and disk there so later syncs preserve the setup. See [Render persistent disks](https://render.com/docs/disks).
 
 ### Share from your Mac for a game night
 

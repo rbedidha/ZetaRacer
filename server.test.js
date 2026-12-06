@@ -3,12 +3,16 @@ import { Readable, Writable } from 'node:stream';
 import { setTimeout as delay } from 'node:timers/promises';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { makeServer, question } from './server.js';
 
-function response(server, url, data) {
+function response(server, url, data, cookie) {
   const req = Readable.from(data ? [JSON.stringify(data)] : []);
   req.url = url;
   req.method = data ? 'POST' : 'GET';
+  req.headers = { 'content-type': 'application/json', cookie };
   const chunks = [];
   const res = new Writable({
     write(chunk, encoding, done) {
@@ -20,16 +24,21 @@ function response(server, url, data) {
     res.status = status;
     res.headersSent = true;
   };
+  res.setHeader = (name, value) => { res.headers ??= {}; res.headers[name] = value; };
   res.body = () => chunks.join('');
   server.emit('request', req, res);
   return res;
 }
 
-async function action(server, data, status = 200) {
-  const res = response(server, '/action', data);
+async function jsonResponse(server, path, data, status, cookie) {
+  const res = response(server, path, data, cookie);
   await once(res, 'finish');
   assert.equal(res.status, status, res.body());
-  return JSON.parse(res.body());
+  return { body: JSON.parse(res.body()), cookie: res.headers?.['Set-Cookie'] };
+}
+
+async function action(server, data, status = 200, cookie) {
+  return (await jsonResponse(server, '/action', data, status, cookie)).body;
 }
 
 function solve(text) {
@@ -49,6 +58,68 @@ test('arithmetic uses the configured ranges and their inverses', () => {
     assert.ok(a >= 2 && a <= ('+−'.includes(operation) ? 100 : 12));
     assert.ok(Number.isInteger(b) && b >= 2 && b <= 100);
   }
+});
+
+test('accounts keep their balance across restarts and receive one reward per outright multiplayer win', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'zetaracer-'));
+  const accountPath = join(directory, 'accounts.sqlite');
+  const options = { countdown: 0, duration: 150, accountPath };
+  let server = makeServer(options);
+  t.after(async () => {
+    server.close();
+    await once(server, 'close');
+    await rm(directory, { recursive: true, force: true });
+  });
+
+  const credentials = { username: 'Racer', password: 'test-password' };
+  const signup = await jsonResponse(server, '/account', { ...credentials, action: 'signup' }, 200);
+  assert.deepEqual(signup.body.account, { username: 'Racer', balance: 0 });
+  assert.match(signup.cookie, /HttpOnly/);
+  let cookie = signup.cookie.split(';')[0];
+  await jsonResponse(server, '/account', { ...credentials, username: 'racer', action: 'signup' }, 409);
+  await jsonResponse(server, '/account', { ...credentials, password: 'wrong-password', action: 'login' }, 401);
+  await jsonResponse(server, '/account', { action: 'logout' }, 200, cookie);
+  assert.equal((await jsonResponse(server, '/account', null, 200, cookie)).body.account, null);
+  const login = await jsonResponse(server, '/account', { ...credentials, action: 'login' }, 200);
+  cookie = login.cookie.split(';')[0];
+  const balance = async () => (await jsonResponse(server, '/account', null, 200, cookie)).body.account.balance;
+
+  async function create(solo = false) {
+    const { state, token } = await action(server, { action: 'create', name: 'Driver', solo }, 200, cookie);
+    return { code: state.code, id: state.you, token };
+  }
+
+  async function race(host, score) {
+    await action(server, { ...host, action: 'start' });
+    const { state } = await action(server, { ...host, action: 'sync' });
+    if (score) {
+      await action(server, { ...host, action: 'answer', index: 0, round: state.round, value: String(solve(state.question)) });
+    }
+    await delay(Math.max(0, state.end - Date.now()) + 15);
+    const finished = await action(server, { ...host, action: 'sync' });
+    assert.equal(finished.state.phase, 'results');
+    return finished.state.earned;
+  }
+
+  const host = await create();
+  await action(server, { action: 'join', name: 'Duplicate', code: host.code }, 409, cookie);
+  const guest = await action(server, { action: 'join', name: 'Guest', code: host.code });
+  assert.equal(await race(host, false), 0);
+  assert.equal(await balance(), 0);
+  assert.equal(await race(host, true), 50);
+  assert.equal((await action(server, { ...host, action: 'sync' })).state.earned, 50);
+  assert.equal(await balance(), 50);
+  assert.equal(await race(host, true), 50);
+  assert.equal(await balance(), 100);
+  await action(server, { action: 'leave', code: host.code, id: guest.state.you, token: guest.token });
+  assert.equal((await action(server, { ...host, action: 'sync' })).state.players.length, 2);
+  assert.equal(await race(host, true), 0);
+  assert.equal(await race(await create(true), true), 0);
+
+  server.close();
+  await once(server, 'close');
+  server = makeServer(options);
+  assert.equal(await balance(), 100);
 });
 
 test('four drivers can share a race, score once per prompt, and rematch', async t => {

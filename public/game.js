@@ -7,6 +7,87 @@ let session;
 let events;
 let current;
 let clockOffset = 0;
+let account;
+let accountMode = 'login';
+let accountRequest = 0;
+let accountBusy = false;
+
+const accountDialog = byId('account-dialog');
+const accountForm = byId('account-form');
+const accountNotice = byId('account-notice');
+
+function renderAccount() {
+  byId('account-button').textContent = account ? `${account.balance.toLocaleString()} Z-bucks` : 'Sign up / Log in';
+  byId('account-form').hidden = !!account;
+  byId('account-profile').hidden = !account;
+  byId('account-title').textContent = account?.username ?? (accountMode === 'signup' ? 'Sign up' : 'Log in');
+  byId('account-balance').textContent = account ? `Balance: ${account.balance.toLocaleString()} Z-bucks` : '';
+  byId('account-submit').textContent = accountMode === 'signup' ? 'Sign up' : 'Log in';
+  byId('account-switch').textContent = accountMode === 'signup' ? 'Already have an account? Log in' : 'Create an account';
+  byId('account-password').autocomplete = accountMode === 'signup' ? 'new-password' : 'current-password';
+}
+
+async function updateAccount(action, credentials = {}) {
+  if (accountBusy) return;
+  const requestId = ++accountRequest;
+  if (action) {
+    accountBusy = true;
+    accountNotice.textContent = '';
+    for (const id of ['account-submit', 'account-switch', 'account-logout']) byId(id).disabled = true;
+  }
+  try {
+    const response = await fetch('/account', action ? {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...credentials, action }),
+    } : undefined);
+    const body = await response.json();
+    if (requestId !== accountRequest) return;
+    if (!response.ok) throw new Error(body.error);
+    account = body.account;
+    if (action) {
+      accountForm.reset();
+      accountMode = 'login';
+      if (account && !byId('name').value) byId('name').value = account.username;
+    }
+    renderAccount();
+    if (action && account) byId('account-close').focus();
+    if (action === 'logout' && accountDialog.open) byId('account-user').focus();
+  } catch (error) {
+    if (requestId === accountRequest && accountDialog.open) accountNotice.textContent = error.message;
+  } finally {
+    if (action) {
+      accountBusy = false;
+      for (const id of ['account-submit', 'account-switch', 'account-logout']) byId(id).disabled = false;
+      // A race can finish while an account action is in flight.
+      void updateAccount();
+    }
+  }
+}
+
+byId('account-button').addEventListener('click', () => {
+  accountNotice.textContent = '';
+  renderAccount();
+  accountDialog.showModal();
+  if (!account) byId('account-user').focus();
+  void updateAccount();
+});
+byId('account-close').addEventListener('click', () => accountDialog.close());
+accountDialog.addEventListener('close', () => {
+  byId('account-password').value = '';
+});
+byId('account-switch').addEventListener('click', () => {
+  accountMode = accountMode === 'login' ? 'signup' : 'login';
+  accountNotice.textContent = '';
+  byId('account-password').value = '';
+  renderAccount();
+  byId('account-user').focus();
+});
+accountForm.addEventListener('submit', event => {
+  event.preventDefault();
+  void updateAccount(accountMode, Object.fromEntries(new FormData(accountForm)));
+});
+byId('account-logout').addEventListener('click', () => void updateAccount('logout'));
 
 const drivers = colors.map((color, slot) => {
   const lane = document.createElement('div');
@@ -118,6 +199,8 @@ function render(state) {
   }
 
   if (phase === 'results') {
+    byId('race-reward').hidden = !state.earned;
+    if (state.earned && (previous?.phase !== 'results' || previous.round !== state.round)) void updateAccount();
     const ranked = [...state.players].sort((a, b) => b.score - a.score || a.slot - b.slot);
     const tied = ranked.filter(player => player.score === ranked[0].score);
     byId('result-title').textContent = state.solo ? `${me.score} solved` : tied.length > 1 ? 'Tie for first' : `${ranked[0].name} wins`;
@@ -237,6 +320,7 @@ byId('copy').addEventListener('click', async () => {
 
 setInterval(updateClock, 100);
 byId('name').value = localStorage.getItem('zeta-name') ?? '';
+void updateAccount();
 const inviteCode = new URLSearchParams(location.search).get('join')?.slice(0, 6).toUpperCase();
 if (inviteCode) {
   byId('code').value = inviteCode;
