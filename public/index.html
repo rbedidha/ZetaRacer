@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f5ef">
+<title>ZetaRacer — Mental Math Racing</title>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/game.js"></script>
+</head>
+<body>
+<header class="top"><div class="wrap header">
+  <a class="brand" href="/" aria-label="ZetaRacer home"><span class="brand-mark" aria-hidden="true">ϟ</span> ZETA<span>RACER</span></a>
+  <span class="header-tag"><i></i> MENTAL MATH RACING</span>
+</div></header>
+<main class="wrap">
+  <section class="hero">
+    <div class="eyebrow"><span class="checks"></span> THE ARITHMETIC GRAND PRIX</div>
+    <h1>Think fast.<br><em>Drive faster.</em></h1>
+    <p>A two-minute mental math race. Every correct answer moves your car forward.</p>
+  </section>
+  <div class="grid">
+    <section class="circuit" aria-labelledby="track-title">
+      <div class="circuit-head">
+        <div><div class="eyebrow"><i></i> <span id="track-status">STARTING GRID</span></div><h2 id="track-title">The circuit</h2></div>
+        <div class="timer"><small>TIME LEFT</small><strong id="timer">2:00</strong></div>
+      </div>
+      <div class="track" id="track" aria-label="Four-lane race track"></div>
+      <div class="circuit-foot"><span>START</span><span id="track-caption">CORRECT ANSWERS POWER YOUR CAR</span><span>FINISH</span></div>
+    </section>
+    <section class="panel" aria-labelledby="panel-title">
+      <div id="setup">
+        <div class="eyebrow panel-kicker">THE PADDOCK</div>
+        <h2 id="panel-title">Get on the grid</h2>
+        <p>Start a private lobby or join your friends.</p>
+        <form id="setup-form">
+          <label for="name">Driver name</label>
+          <input id="name" maxlength="20" placeholder="Enter your name" autocomplete="nickname" required>
+          <button class="primary" value="create">Host a lobby <span aria-hidden="true">↗</span></button>
+          <div class="divider"><span>or join a race</span></div>
+          <label for="code">Lobby code</label>
+          <div class="join-row"><input id="code" maxlength="6" placeholder="ABC123" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="secondary" value="join">Join</button></div>
+          <button class="text-button" value="solo">Practice solo <span aria-hidden="true">→</span></button>
+        </form>
+      </div>
+      <div id="lobby" hidden>
+        <div class="eyebrow panel-kicker" id="lobby-kind">PRIVATE LOBBY</div>
+        <h2 id="lobby-title">Your starting grid</h2>
+        <div id="invite"><button id="copy" class="secondary wide" type="button">Copy invite link</button></div>
+        <div id="roster"></div>
+        <button id="start" class="primary" type="button">Start race <span aria-hidden="true">↗</span></button>
+        <p id="waiting" hidden>Waiting for the host to start the race.</p>
+        <button class="text-button leave" type="button">Leave lobby</button>
+      </div>
+      <div id="race" hidden>
+        <div class="eyebrow panel-kicker">MENTAL MATH SPRINT</div>
+        <h2 id="race-title">Eyes on the road</h2>
+        <div class="equation" id="equation" aria-live="polite"></div>
+        <label for="answer">Your answer</label>
+        <input id="answer" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="Type here">
+        <p>Correct answers submit automatically.</p>
+        <button class="text-button leave" type="button">Leave race</button>
+      </div>
+      <div id="results" hidden>
+        <div class="eyebrow panel-kicker">RACE COMPLETE</div>
+        <h2 id="result-title">Results</h2>
+        <ol id="standings"></ol>
+        <button id="rematch" class="primary" type="button">Race again <span aria-hidden="true">↗</span></button>
+        <button id="reset" class="text-button" type="button">Return to lobby</button>
+        <button class="text-button leave" type="button">Leave race</button>
+      </div>
+      <p id="notice" role="status"></p>
+    </section>
+  </div>
+  <footer class="rules"><span><b>01</b> Type the answer</span><span><b>02</b> Move up the track</span><span><b>03</b> Lead when time runs out</span><span class="operations" aria-label="Addition, subtraction, multiplication and division">+ − × ÷</span></footer>
+</main>
+</body>
+</html>
